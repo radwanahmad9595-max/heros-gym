@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Heros Gym — Dashboard</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h2>🏋️ Heros Gym</h2>
+      <span>Management System</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item active">
+        <span class="icon">📊</span> Dashboard
+      </a>
+      <a href="members.html" class="nav-item">
+        <span class="icon">👥</span> Members
+      </a>
+      <a href="add-member.html" class="nav-item">
+        <span class="icon">➕</span> Add Member
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="logout-btn" onclick="logout()">
+        <span>🚪</span> Logout
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="page-header">
+      <div>
+        <h1>Dashboard</h1>
+        <p id="dateToday"></p>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card blue">
+        <div class="label">Total Members</div>
+        <div class="value" id="statTotal">0</div>
+        <div class="sub">All registered members</div>
+      </div>
+      <div class="stat-card green">
+        <div class="label">Active</div>
+        <div class="value" id="statActive">0</div>
+        <div class="sub">Valid subscriptions</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="label">Expiring Soon</div>
+        <div class="value" id="statSoon">0</div>
+        <div class="sub">Within 7 days</div>
+      </div>
+      <div class="stat-card red">
+        <div class="label">Expired</div>
+        <div class="value" id="statExpired">0</div>
+        <div class="sub">Need renewal</div>
+      </div>
+    </div>
+
+    <!-- Expiring Soon Alert -->
+    <div class="alerts-section" id="alertsSection" style="display:none">
+      <h3>⚠️ Expiring Within 7 Days</h3>
+      <div id="alertsList"></div>
+    </div>
+
+    <!-- Recent Members -->
+    <div class="table-card">
+      <div class="table-header">
+        <h3>Recent Members</h3>
+        <a href="members.html" class="btn btn-ghost" style="font-size:13px;padding:8px 16px;">View All</a>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Phone</th>
+            <th>Plan</th>
+            <th>Expires</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="recentTable">
+          <tr><td colspan="5"><div class="empty-state"><div class="icon">👥</div><p>No members yet. <a href="add-member.html" style="color:var(--primary)">Add your first member</a></p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script src="js/db.js"></script>
+<script>
+  guardAuth();
+
+  document.getElementById("dateToday").textContent = new Date().toLocaleDateString("en-US", {
+    weekday: "long", year: "numeric", month: "long", day: "numeric"
+  });
+
+  function logout() {
+    localStorage.removeItem("loggedIn");
+    window.location.href = "index.html";
+  }
+
+  function loadDashboard() {
+    const members = getMembers();
+    const active  = members.filter(m => getStatus(m.endDate) === "active").length;
+    const soon    = members.filter(m => getStatus(m.endDate) === "soon").length;
+    const expired = members.filter(m => getStatus(m.endDate) === "expired").length;
+
+    document.getElementById("statTotal").textContent   = members.length;
+    document.getElementById("statActive").textContent  = active;
+    document.getElementById("statSoon").textContent    = soon;
+    document.getElementById("statExpired").textContent = expired;
+
+    // Expiry alerts
+    const soonMembers = members.filter(m => getStatus(m.endDate) === "soon");
+    if (soonMembers.length > 0) {
+      document.getElementById("alertsSection").style.display = "block";
+      document.getElementById("alertsList").innerHTML = soonMembers.map(m => {
+        const days = getDaysUntilExpiry(m.endDate);
+        return `<div class="alert-item">
+          <span class="name">${m.name}</span>
+          <span class="days">${days === 0 ? "Expires today!" : `${days} day${days > 1 ? "s" : ""} left`}</span>
+        </div>`;
+      }).join("");
+    }
+
+    // Recent members (last 5)
+    const recent = [...members].reverse().slice(0, 5);
+    if (recent.length === 0) return;
+
+    document.getElementById("recentTable").innerHTML = recent.map(m => {
+      const status = getStatus(m.endDate);
+      const badgeMap = { active: "badge-active", soon: "badge-soon", expired: "badge-expired" };
+      const planMap  = { monthly: "badge-monthly", quarterly: "badge-quarterly", yearly: "badge-yearly" };
+      return `<tr>
+        <td><strong>${m.name}</strong></td>
+        <td>${m.phone}</td>
+        <td><span class="badge ${planMap[m.plan] || ''}">${m.plan}</span></td>
+        <td>${m.endDate}</td>
+        <td><span class="badge ${badgeMap[status]}">${status}</span></td>
+      </tr>`;
+    }).join("");
+  }
+
+  loadDashboard();
+</script>
+</body>
+</html>

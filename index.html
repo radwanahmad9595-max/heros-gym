@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Heros Gym — Login</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body class="login-page">
+
+  <div class="login-box">
+    <div class="login-logo">
+      <h1>🏋️ Heros Gym</h1>
+      <p>Subscription Management System</p>
+    </div>
+
+    <div class="error-msg" id="errorMsg">Invalid username or password.</div>
+
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="username" placeholder="Enter username" />
+    </div>
+
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="password" placeholder="Enter password" />
+    </div>
+
+    <button class="btn btn-primary" onclick="login()">Login</button>
+  </div>
+
+  <script src="js/auth.js"></script>
+</body>
+</html>

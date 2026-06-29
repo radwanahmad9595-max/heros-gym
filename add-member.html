@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Heros Gym — Add Member</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h2>🏋️ Heros Gym</h2>
+      <span>Management System</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item">
+        <span class="icon">📊</span> Dashboard
+      </a>
+      <a href="members.html" class="nav-item">
+        <span class="icon">👥</span> Members
+      </a>
+      <a href="add-member.html" class="nav-item active">
+        <span class="icon">➕</span> Add Member
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="logout-btn" onclick="logout()">
+        <span>🚪</span> Logout
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="page-header">
+      <div>
+        <h1 id="pageTitle">Add New Member</h1>
+        <p>Fill in the details below</p>
+      </div>
+    </div>
+
+    <div class="form-card">
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="name" placeholder="e.g. Ahmed Al-Rashid"/>
+        </div>
+        <div class="form-group">
+          <label>Phone Number *</label>
+          <input type="tel" id="phone" placeholder="e.g. 0501234567"/>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="email" placeholder="e.g. ahmed@email.com"/>
+        </div>
+        <div class="form-group">
+          <label>Date of Birth</label>
+          <input type="date" id="dob"/>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Gender</label>
+          <select id="gender">
+            <option value="">Select gender</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Subscription Plan *</label>
+          <select id="plan" onchange="calcEndDate()">
+            <option value="">Select plan</option>
+            <option value="monthly">Monthly (1 month)</option>
+            <option value="quarterly">Quarterly (3 months)</option>
+            <option value="yearly">Yearly (12 months)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Start Date *</label>
+          <input type="date" id="startDate" oninput="calcEndDate()"/>
+        </div>
+        <div class="form-group">
+          <label>End Date</label>
+          <input type="date" id="endDate" style="opacity:0.6"/>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Amount Paid (SAR)</label>
+          <input type="number" id="amountPaid" placeholder="e.g. 200"/>
+        </div>
+        <div class="form-group">
+          <label>Payment Status</label>
+          <select id="paymentStatus">
+            <option value="paid">Paid</option>
+            <option value="pending">Pending</option>
+            <option value="partial">Partial</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="notes" rows="3" placeholder="Any additional notes..."></textarea>
+      </div>
+
+      <div class="error-msg" id="errorMsg">Please fill in all required fields (*).</div>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" style="width:auto;" onclick="saveMember()">💾 Save Member</button>
+        <a href="members.html" class="btn btn-ghost">Cancel</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/db.js"></script>
+<script>
+  guardAuth();
+
+  const params = new URLSearchParams(window.location.search);
+  const editId = params.get("id");
+
+  function logout() {
+    localStorage.removeItem("loggedIn");
+    window.location.href = "index.html";
+  }
+
+  // Set today as default start date
+  document.getElementById("startDate").value = new Date().toISOString().split("T")[0];
+
+  // If editing, load member data
+  if (editId) {
+    document.getElementById("pageTitle").textContent = "Edit Member";
+    const m = getMemberById(editId);
+    if (m) {
+      document.getElementById("name").value          = m.name || "";
+      document.getElementById("phone").value         = m.phone || "";
+      document.getElementById("email").value         = m.email || "";
+      document.getElementById("dob").value           = m.dob || "";
+      document.getElementById("gender").value        = m.gender || "";
+      document.getElementById("plan").value          = m.plan || "";
+      document.getElementById("startDate").value     = m.startDate || "";
+      document.getElementById("endDate").value       = m.endDate || "";
+      document.getElementById("amountPaid").value    = m.amountPaid || "";
+      document.getElementById("paymentStatus").value = m.paymentStatus || "paid";
+      document.getElementById("notes").value         = m.notes || "";
+    }
+  }
+
+  function calcEndDate() {
+    const plan  = document.getElementById("plan").value;
+    const start = document.getElementById("startDate").value;
+    if (!plan || !start) return;
+
+    const date = new Date(start);
+    if (plan === "monthly")   date.setMonth(date.getMonth() + 1);
+    if (plan === "quarterly") date.setMonth(date.getMonth() + 3);
+    if (plan === "yearly")    date.setFullYear(date.getFullYear() + 1);
+
+    document.getElementById("endDate").value = date.toISOString().split("T")[0];
+  }
+
+  function saveMember() {
+    const name      = document.getElementById("name").value.trim();
+    const phone     = document.getElementById("phone").value.trim();
+    const plan      = document.getElementById("plan").value;
+    const startDate = document.getElementById("startDate").value;
+    const endDate   = document.getElementById("endDate").value;
+    const errorMsg  = document.getElementById("errorMsg");
+
+    if (!name || !phone || !plan || !startDate || !endDate) {
+      errorMsg.style.display = "block";
+      return;
+    }
+
+    errorMsg.style.display = "none";
+
+    const data = {
+      name, phone, plan, startDate, endDate,
+      email:         document.getElementById("email").value.trim(),
+      dob:           document.getElementById("dob").value,
+      gender:        document.getElementById("gender").value,
+      amountPaid:    document.getElementById("amountPaid").value,
+      paymentStatus: document.getElementById("paymentStatus").value,
+      notes:         document.getElementById("notes").value.trim(),
+    };
+
+    if (editId) {
+      updateMember(editId, data);
+    } else {
+      addMember(data);
+    }
+
+    window.location.href = "members.html";
+  }
+</script>
+</body>
+</html>
